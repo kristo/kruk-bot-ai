@@ -105,10 +105,14 @@ Wybierz DOKŁADNIE JEDNĄ etykietę:
 - SPOZNIENIE — ma już umówioną wizytę i sygnalizuje, że dotrze później albo może nie zdążyć na czas —
   NIEZALEŻNIE od tego, czy używa słowa "spóźnię się", czy opisuje to inaczej (korek, coś wypadło,
   awaria, "nie zdążę", "będę później")
+  Samo podanie usługi ("strzyżenie męskie", "broda") w odpowiedzi na pytanie o sprawę to też ZAPIS.
 - PYTANIE — pyta o godziny, cennik, adres, usługi, parking, opinie itp.
-- INNE — coś innego: reklamacja, ODWOŁANIE lub ZMIANA już istniejącej wizyty (to NIE jest ZAPIS —
+- INNE — coś innego: oddzwanianie na nieodebrane połączenie z salonu ("ktoś do mnie dzwonił, nie
+  zdążyłem odebrać" — to NIE jest SPOZNIENIE), reklamacja, ODWOŁANIE lub ZMIANA już istniejącej wizyty (to NIE jest ZAPIS —
   klient nie chce umówić nowej wizyty, tylko zmienić/anulować już istniejącą), inna sprawa, albo
-  naprawdę niejasne
+  naprawdę niejasne. Także każda sprawa dotycząca JUŻ umówionej wizyty, która nie jest spóźnieniem:
+  "czy moja wizyta jest aktualna", "czy mogę przyjść wcześniej", "byłem umówiony, a nikogo nie ma
+  w salonie"
 
 Przykłady (tylko dla kalibracji, nie dosłowne dopasowania):
 "utknąłem w korku, nie zdążę na czas" -> SPOZNIENIE
@@ -118,6 +122,10 @@ Przykłady (tylko dla kalibracji, nie dosłowne dopasowania):
 "czy jest wolny termin w tym tygodniu" -> ZAPIS
 "chcę odwołać wizytę" -> INNE
 "muszę przełożyć termin na inny dzień" -> INNE
+"miałem telefon z tego numeru, nie zdążyłem odebrać" -> INNE
+"byłem umówiony na dziewiątą, czekam pod salonem i nikogo nie ma" -> INNE
+"mam dzisiaj umówioną wizytę, czy da się wcześniej" -> INNE
+"strzyżenie męskie" -> ZAPIS
 
 Odpowiedz WYŁĄCZNIE jednym słowem, bez interpunkcji: ZAPIS, SPOZNIENIE, PYTANIE albo INNE.`;
 

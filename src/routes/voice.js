@@ -153,7 +153,11 @@ const FAQ_FALLBACK_ANSWER = `Przepraszam, mam teraz problem z odpowiedzią. Zadz
 // Uwaga: "nie" musi być na początku CAŁEJ wypowiedzi i albo stanowić ją samodzielnie, albo być od
 // razu followed by podziękowaniem — inaczej "Nie wiem czy macie wolne miejsca w sobotę" (prawdziwe,
 // merytoryczne pytanie zaczynające się od "nie") też zostałoby błędnie uznane za rezygnację.
-const GENERAL_DECLINE_REGEX = /(^nie[.,!]?$|^nie,? dzięk|nie trzeba|nieważne|to wszystko|wystarczy|^dzięk)/i;
+// "Nie mam." / "Nie ma." / "Nie, brak." / "Nie mam żadnych" — najczęstsze odpowiedzi na pytanie o uwagi
+// (logi 19-26.11.2026); wcześniej przechodziły przez bramkę i zespół dostawał na WhatsAppie puste
+// "[UWAGA O BOCIE] Nie mam." kilka razy dziennie.
+const GENERAL_DECLINE_REGEX =
+  /(^nie[.,!]?$|^nie,? dzięk|nie trzeba|nieważne|to wszystko|wystarczy|^dzięk|^(nie,? )?(nie mam|nie ma|brak|żadnych)( żadnych)?( uwag)?[.,!]?$)/i;
 
 // Odpowiedź na pytanie zamknięte ("Chodzi Ci o salon X?", "Czy mam przekazać to zgłoszenie?").
 // Poprzednia wersja wymagała znaku PO słowie "nie" (wzorzec nie[\s,.]), więc samo "Nie" —
@@ -247,6 +251,33 @@ const SHORT_AFFIRMATION_MAX_WORDS = 4;
 // testera za pośrednictwem Wiktorii/Damiana, 12.09.2026.
 const CANCELLATION_REGEX =
   /(odwoł|anuluj|anulowa[ćc]|przełoż|zmieni[ćc] termin|nie mogę (przyjść|dotrzeć)|nie dam rady przyjść)/i;
+
+// Klient oddzwania na NIEODEBRANE połączenie z salonu ("ktoś dzwonił z tego numeru, nie zdążyłem
+// odebrać"). Realne przypadki z logów 24.11.2026: dwie takie osoby poleciały ścieżką SPOZNIENIE, bo
+// "nie zdążyłem odebrać" łapało się na rdzeń "nie zdąż" z LATE_SIGNAL_REGEX — bot pytał o salon,
+// a barber dostawał fałszywe "klient się spóźni" (jedna z tych osób dzwoniła potem z pretensjami,
+// że "zanotowałeś, że się spóźnię, a będę punktualnie"). To pewne INNE (prośba o oddzwonienie),
+// sprawdzane PRZED sygnałami spóźnienia.
+const MISSED_CALL_REGEX =
+  /(nie (zdąż\S* |udało mi się |mogł\S* |dał\S* rady )?odebra|nieodebran|dzwoni\S* (do mnie|z tego numeru|od was|z waszego)|(miał\S*|był) (telefon|połączeni\S*|nieodebran\S*) (z tego|od was|z waszego)|dzwoniliście|dzwoniłyście)/i;
+
+// Klient mówi o wizycie, którą JUŻ ma ("byłem umówiony, nikogo nie ma w salonie", "mam dzisiaj
+// umówioną wizytę na 16:30, czy da się wcześniej", "czy to się zgadza, że umówiłem na dziesiątą").
+// Rdzeń "umówi"/"zapis" łapał to jako ZAPIS i klient dostawał link do Booksy, a Wiktoria zgłoszenie
+// "prosi o telefon w sprawie zapisu" — zamiast pilnej sprawy (logi 20-21.11.2026). Przy takim
+// sygnale regex ZAPIS nie rozstrzyga — decyduje AI na podstawie całej wypowiedzi.
+const EXISTING_APPOINTMENT_REGEX =
+  /(um[oó]wion|um[oó]wił|zapisan|by(łe?m|łam) um|mam (\S+ )?(um[oó]wion\S* )?wizyt|moj\S* wizyt)/i;
+
+// Rozpoznawanie mowy regularnie przekręca "umówić wizytę" na "omówić wizytę" / "zamówione wizyty",
+// albo klient mówi samo "Wizyta." — logi 19-26.11.2026: kilka takich zapisów lądowało w INNE i
+// docierało do Wiktorii jako niejasne "Strzyżenie męskie." / "Stoczyć głosy na wrocławskiej".
+const ZAPIS_ASR_VARIANT_REGEX = /((om|zam)[oó]wi\S* (na )?(na )?wizyt|om[oó]wieni\S* wizyt)/i;
+
+function isBareVisitWord(s) {
+  const words = s.replace(/[.,!?]/g, " ").trim().split(/\s+/).filter(Boolean);
+  return words.length > 0 && words.length <= 3 && /wizyt/i.test(s);
+}
 
 // Telefony firm oferujących coś salonowi (kosmetyki, sprzątanie, marketing itp.) — od
 // Damiana/Wiktorii, 17.09.2026: "najwięcej telefonów to wciskanie kosmetyków, sprzątania czy
@@ -1243,12 +1274,15 @@ function detectIntent(speech) {
   // Rozpoznawanie mowy potrafi urwać "s" z początku ("spóźnię się" -> "późniejsze") — dlatego
   // łapiemy sam rdzeń "późn" (z ó, bo to jedyna litera odróżniająca to od "Poznań"/"poznańska"),
   // a nie tylko warianty zaczynające się od "sp"/"op".
+  if (MISSED_CALL_REGEX.test(s)) return "INNE";
   if (LATE_SIGNAL_REGEX.test(s)) return "SPOZNIENIE";
   // Sprawdzane PRZED regexem ZAPIS: "zmienić termin"/"odwołać wizytę" zawiera "termin", więc bez
   // tego łapało się na ZAPIS i rozmówca proszący o odwołanie dostawał ofertę zapisu na nową wizytę.
   if (CANCELLATION_REGEX.test(s)) return "INNE";
   if (COOPERATION_REGEX.test(s)) return "WSPOLPRACA";
+  if (EXISTING_APPOINTMENT_REGEX.test(s)) return "INNE";
   if (/(um[oó]wi|zapis|rezerw|booksy|buksi|termin)/i.test(s)) return "ZAPIS";
+  if (ZAPIS_ASR_VARIANT_REGEX.test(s) || isBareVisitWord(s)) return "ZAPIS";
   if (FAQ_KEYWORDS_REGEX.test(s)) return "PYTANIE";
   return "INNE";
 }
@@ -1268,7 +1302,7 @@ async function resolveIntent(speech) {
   // Sprawdzane tu, a nie tylko w detectIntent, bo detectIntent i tak zwraca "INNE" jako wynik
   // domyślny przy braku sygnału — bez tego rozróżnienia nie dało się odróżnić "pewne INNE" od
   // "brak sygnału, zapytajmy AI" i AI było odpytywane bez potrzeby przy każdym odwołaniu.
-  if (CANCELLATION_REGEX.test(s)) return "INNE";
+  if (CANCELLATION_REGEX.test(s) || MISSED_CALL_REGEX.test(s)) return "INNE";
 
   const quickIntent = detectIntent(speech);
   if (quickIntent !== "INNE") return quickIntent;

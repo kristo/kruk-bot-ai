@@ -26,6 +26,49 @@ describe("detectIntent — SPOZNIENIE (regex szybkiej ścieżki, bez AI)", () =>
   });
 });
 
+describe("detectIntent — oddzwanianie na nieodebrane połączenie to INNE, nie SPOZNIENIE", () => {
+  test("realne wypowiedzi z logów 24.11.2026", () => {
+    for (const phrase of [
+      "No nie zdążyłem odebrać telefonu I chciałem się dowiedzieć, o czym miała ta rozmowa",
+      "Nie wiem, co chodzi, bo to ktoś chciał do mnie zadzwonić I nie odebrałam, bo nie zdążyłam.",
+      "Nie, miałem telefon z tego numeru przed chwilą.",
+      "Ktoś dzwonił do mnie z tego numeru.",
+      "chciałem się dowiedzieć, po co do mnie dzwoniliście",
+    ]) {
+      assert.equal(detectIntent(phrase), "INNE", phrase);
+    }
+  });
+
+  test("prawdziwe spóźnienie dalej jest SPOZNIENIE", () => {
+    assert.equal(detectIntent("nie zdążę na czas, jestem w korku"), "SPOZNIENIE");
+    assert.equal(detectIntent("Spóźnię się dziesięć minut"), "SPOZNIENIE");
+  });
+});
+
+describe("detectIntent — logi 19-26.11.2026", () => {
+  test("istniejąca wizyta nie jest rozstrzygana jako ZAPIS", () => {
+    for (const phrase of [
+      "Byłem umówiony nikogo nie ma w salonie",
+      "Czekam pod salonem I nikogo nie ma, a byłem umówiony na wizytę dziewiątą.",
+      "Mam dzisiaj umówioną wizytę na szesnastą 30 I chciałem się dowiedzieć czy będzie jakaś możliwa wcześniejsza godzina.",
+      "Chciałem zapytać czy czy doszło że o dziesiątej wizytę umówiłem I czy to się zgadza?",
+    ]) {
+      assert.notEqual(detectIntent(phrase), "ZAPIS", phrase);
+    }
+  });
+
+  test("przekręcone przez rozpoznawanie mowy 'umówić wizytę' i samo 'wizyta' to ZAPIS", () => {
+    for (const phrase of ["Omówić wizytę.", "Chcę omówić wizytę.", "Omówiliśmy wizytę.", "Zamówione wizyty.", "Wizyta.", "Wizytę."]) {
+      assert.equal(detectIntent(phrase), "ZAPIS", phrase);
+    }
+  });
+
+  test("odwołanie/przełożenie dalej INNE", () => {
+    assert.equal(detectIntent("Chciałem przełożyć wizytę na inny termin."), "INNE");
+    assert.equal(detectIntent("Proszę odwołać wizytę o osiemnastej 45."), "INNE");
+  });
+});
+
 describe("detectIntent — ZAPIS", () => {
   test("łapie typowe frazy o umówieniu nowej wizyty", () => {
     assert.equal(detectIntent("Chcę się umówić na jutro"), "ZAPIS");
